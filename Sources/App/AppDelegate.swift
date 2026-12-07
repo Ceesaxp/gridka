@@ -250,12 +250,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         copyColumnItem.target = self
         editMenu.addItem(copyColumnItem)
 
-        let copySelectionItem = NSMenuItem(title: "Copy Selection", action: #selector(copySelectionAction(_:)), keyEquivalent: "c")
+        let copySelectionItem = NSMenuItem(title: "Copy Selection as table", action: #selector(copySelectionAction(_:)), keyEquivalent: "c")
         copySelectionItem.keyEquivalentModifierMask = [.command, .control]
         copySelectionItem.target = self
         editMenu.addItem(copySelectionItem)
 
-        let copySelectionHeadersItem = NSMenuItem(title: "Copy Selection (with column headers)", action: #selector(copySelectionWithHeadersAction(_:)), keyEquivalent: "c")
+        let copySelectionHeadersItem = NSMenuItem(title: "Copy Selection (with column headers) as table", action: #selector(copySelectionWithHeadersAction(_:)), keyEquivalent: "c")
         copySelectionHeadersItem.keyEquivalentModifierMask = [.command, .control, .shift]
         copySelectionHeadersItem.target = self
         editMenu.addItem(copySelectionHeadersItem)
@@ -1785,10 +1785,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
         if menuItem.action == #selector(copySelectionAction(_:)) || menuItem.action == #selector(copySelectionWithHeadersAction(_:)) {
             let selectedCount = tvc?.tableView.selectedRowIndexes.count ?? 0
-            if menuItem.action == #selector(copySelectionWithHeadersAction(_:)) {
-                // The header variant is offered for a partial selection only.
-                menuItem.isHidden = selectedCount > 0 && selectedCount == (tvc?.tableView.numberOfRows ?? 0)
-            }
             // The rows come from a query on the loaded table, which the preview does not have yet.
             return tvc?.isEditingCell != true && (session?.isFullyLoaded ?? false) && selectedCount > 0
         }

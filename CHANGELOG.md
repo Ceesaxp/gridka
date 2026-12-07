@@ -8,7 +8,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## [Unreleased]
 
 ### Added
-- Copy Selection (⌃⌘C) and Copy Selection (with column headers) (⌃⇧⌘C) in the Edit
+- Copy Selection as table (⌃⌘C) and Copy Selection (with column headers) as table (⌃⇧⌘C) in the Edit
   menu copy all selected rows as tab-separated text that pastes into a spreadsheet as
   a rectangular range. The rows are queried from DuckDB in the current sort and filter
   order, so the selection is not limited to the cached pages. Limited to 1,000,000 rows.
