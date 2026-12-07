@@ -149,6 +149,8 @@ final class HelpWindowController: NSWindowController {
         result.append(styledShortcut("\u{2318}C", "Copy cell value"))
         result.append(styledShortcut("\u{21E7}\u{2318}C", "Copy entire row"))
         result.append(styledShortcut("\u{2325}\u{2318}C", "Copy column (visible rows)"))
+        result.append(styledShortcut("\u{2303}\u{2318}C", "Copy selected rows as a table"))
+        result.append(styledShortcut("\u{2303}\u{21E7}\u{2318}C", "Copy selected rows with column headers"))
         result.append(spacing())
 
         result.append(styledSection("Search"))
