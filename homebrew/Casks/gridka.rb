@@ -18,6 +18,8 @@ cask "gridka" do
 
   zap trash: [
     "~/Library/Caches/com.gridka.app",
+    "~/Library/Containers/org.ceesaxp.gridka.app",
+    "~/Library/Containers/org.ceesaxp.gridka.app.quicklook",
     "~/Library/Application Support/com.gridka.app",
     "~/Library/Preferences/org.ceesaxp.gridka.app.plist",
     "~/Library/Saved Application State/org.ceesaxp.gridka.app.savedState",

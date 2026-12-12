@@ -2,7 +2,8 @@
 plans/
 tasks/
 prompt.md
-scripts/
+scripts/*
+!scripts/update-cask.sh
 
 # Xcode
 *.xcodeproj/
