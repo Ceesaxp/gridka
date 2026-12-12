@@ -32,14 +32,18 @@ final class GridTableRowView: NSTableRowView {
 }
 
 final class GridCellTextField: NSTextField {
-    private static let linkActivationModifiers: NSEvent.ModifierFlags = [.command, .shift, .option, .control]
+    /// Modifier keys that are significant for link activation. Other device-independent
+    /// flags (Caps Lock, Fn, numeric pad, help) are ignored.
+    private static let linkModifierMask: NSEvent.ModifierFlags = [.command, .shift, .option, .control]
 
+    /// Links open only on a single ⌘-click with no other significant modifiers, so a plain
+    /// click selects the cell and a double-click edits it as usual.
     static func shouldOpenLink(clickCount: Int, modifierFlags: NSEvent.ModifierFlags) -> Bool {
-        return clickCount == 1 && modifierFlags.intersection(linkActivationModifiers).isEmpty
+        return clickCount == 1 && modifierFlags.intersection(linkModifierMask) == .command
     }
 
-    static func shouldSuppressEditingForLink(clickCount: Int, modifierFlags: NSEvent.ModifierFlags) -> Bool {
-        return clickCount == 2 && modifierFlags.intersection(linkActivationModifiers).isEmpty
+    static func linkToolTip(for url: URL) -> String {
+        return "⌘-click to open \(url.absoluteString)"
     }
 
     static func linkTextColor(isSelected: Bool, isEmphasized: Bool = true) -> NSColor {
@@ -50,6 +54,7 @@ final class GridCellTextField: NSTextField {
     var linkURL: URL? {
         didSet {
             if linkURL != oldValue {
+                toolTip = linkURL.map(Self.linkToolTip(for:))
                 window?.invalidateCursorRects(for: self)
             }
         }

@@ -87,20 +87,51 @@ final class HTTPURLParserTests: XCTestCase {
         XCTAssertFalse(field.isLink(at: NSPoint(x: 5, y: 10)))
     }
 
-    func testGridCellOnlyOpensUnmodifiedSingleClicks() {
-        XCTAssertTrue(GridCellTextField.shouldOpenLink(clickCount: 1, modifierFlags: []))
+    func testGridCellOpensLinkOnCommandSingleClick() {
+        XCTAssertTrue(GridCellTextField.shouldOpenLink(clickCount: 1, modifierFlags: .command))
+    }
+
+    func testGridCellIgnoresDeviceIndependentNoiseFlagsOnCommandClick() {
+        XCTAssertTrue(GridCellTextField.shouldOpenLink(clickCount: 1, modifierFlags: [.command, .capsLock]))
+        XCTAssertTrue(GridCellTextField.shouldOpenLink(clickCount: 1, modifierFlags: [.command, .numericPad]))
+        XCTAssertTrue(GridCellTextField.shouldOpenLink(clickCount: 1, modifierFlags: [.command, .function]))
+    }
+
+    func testGridCellDoesNotOpenLinkOnPlainClick() {
+        XCTAssertFalse(GridCellTextField.shouldOpenLink(clickCount: 1, modifierFlags: []))
         XCTAssertFalse(GridCellTextField.shouldOpenLink(clickCount: 2, modifierFlags: []))
-        XCTAssertFalse(GridCellTextField.shouldOpenLink(clickCount: 1, modifierFlags: .command))
+    }
+
+    func testGridCellDoesNotOpenLinkOnCommandDoubleClick() {
+        XCTAssertFalse(GridCellTextField.shouldOpenLink(clickCount: 2, modifierFlags: .command))
+    }
+
+    func testGridCellDoesNotOpenLinkWhenOtherModifiersAccompanyCommand() {
+        XCTAssertFalse(GridCellTextField.shouldOpenLink(clickCount: 1, modifierFlags: [.command, .shift]))
+        XCTAssertFalse(GridCellTextField.shouldOpenLink(clickCount: 1, modifierFlags: [.command, .option]))
+        XCTAssertFalse(GridCellTextField.shouldOpenLink(clickCount: 1, modifierFlags: [.command, .control]))
+    }
+
+    func testGridCellDoesNotOpenLinkWithNonCommandModifiers() {
         XCTAssertFalse(GridCellTextField.shouldOpenLink(clickCount: 1, modifierFlags: .shift))
         XCTAssertFalse(GridCellTextField.shouldOpenLink(clickCount: 1, modifierFlags: .option))
         XCTAssertFalse(GridCellTextField.shouldOpenLink(clickCount: 1, modifierFlags: .control))
     }
 
-    func testGridCellSuppressesEditingOnlyForUnmodifiedLinkDoubleClicks() {
-        XCTAssertTrue(GridCellTextField.shouldSuppressEditingForLink(clickCount: 2, modifierFlags: []))
-        XCTAssertFalse(GridCellTextField.shouldSuppressEditingForLink(clickCount: 1, modifierFlags: []))
-        XCTAssertFalse(GridCellTextField.shouldSuppressEditingForLink(clickCount: 2, modifierFlags: .command))
-        XCTAssertFalse(GridCellTextField.shouldSuppressEditingForLink(clickCount: 2, modifierFlags: .shift))
+    func testGridCellLinkShowsCommandClickToolTip() {
+        let field = GridCellTextField()
+        field.linkURL = URL(string: "https://example.com/path")
+
+        XCTAssertEqual(field.toolTip, "⌘-click to open https://example.com/path")
+    }
+
+    func testGridCellClearsToolTipWhenLinkRemoved() {
+        let field = GridCellTextField()
+        field.linkURL = URL(string: "https://example.com")
+
+        field.linkURL = nil
+
+        XCTAssertNil(field.toolTip)
     }
 
     func testGridCellUsesLinkColorWhenUnselected() {

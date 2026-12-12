@@ -97,9 +97,7 @@ final class SettingsManager {
 
     var clickableWebLinks: Bool {
         get {
-            if UserDefaults.standard.object(forKey: Keys.clickableWebLinks) == nil {
-                return true
-            }
+            // Off by default: opening links from untrusted CSVs leaks the user's IP.
             return UserDefaults.standard.bool(forKey: Keys.clickableWebLinks)
         }
         set {

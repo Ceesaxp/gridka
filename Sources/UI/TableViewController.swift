@@ -127,6 +127,11 @@ final class TableViewController: NSViewController {
     private(set) var isRowNumbersVisible = false
     private static let rowNumberGutterWidth: CGFloat = 50
 
+    /// Cached web-link settings, refreshed in `updateFormattersFromSettings()` so that
+    /// cell configuration does not hit UserDefaults for every visible cell.
+    private var clickableWebLinksEnabled = false
+    private var credentialedWebLinksAllowed = false
+
     // MARK: - Number Formatters
 
     private var integerFormatter: NumberFormatter = {
@@ -362,6 +367,9 @@ final class TableViewController: NSViewController {
         }
 
         dateFormatter.dateFormat = settings.dateFormat.rawValue
+
+        clickableWebLinksEnabled = settings.clickableWebLinks
+        credentialedWebLinksAllowed = settings.allowCredentialedWebLinks
     }
 
     private func updateHeaderHeight() {
@@ -1030,19 +1038,39 @@ final class TableViewController: NSViewController {
             cancelEdit()
         }
 
+        // ⌘-click on link text opens the link without moving the cell selection.
+        // selectionIndexesForProposedSelection also tries to veto the row-selection toggle.
+        if let event = NSApp.currentEvent,
+           let url = commandClickedLinkURL(for: event, row: clickedRow, column: clickedCol) {
+            NSWorkspace.shared.open(url)
+            return
+        }
+
         selectedRow = clickedRow
         selectedColumnName = tableView.tableColumns[clickedCol].identifier.rawValue
         updateCellHighlight(row: clickedRow, column: clickedCol)
         updateDetailPane()
         statusBar.updateCellLocation(row: clickedRow, columnName: selectedColumnName)
+    }
 
-        if let event = NSApp.currentEvent,
-           GridCellTextField.shouldOpenLink(clickCount: event.clickCount, modifierFlags: event.modifierFlags),
-           let cell = tableView.view(atColumn: clickedCol, row: clickedRow, makeIfNecessary: false) as? GridCellTextField,
-           let url = cell.linkURL,
-           cell.isLink(at: cell.convert(event.locationInWindow, from: nil)) {
-            NSWorkspace.shared.open(url)
-        }
+    /// Returns the link URL when `event` is a single ⌘-click on the link text of the cell at
+    /// (`row`, `column`). The event location must fall inside that same cell, so a drag that
+    /// starts on a link and is released elsewhere does not open anything.
+    private func commandClickedLinkURL(for event: NSEvent, row: Int, column: Int) -> URL? {
+        // clickCount raises for non-mouse events, so check the type first.
+        guard clickableWebLinksEnabled,
+              event.type == .leftMouseDown || event.type == .leftMouseUp,
+              event.window === tableView.window,
+              GridCellTextField.shouldOpenLink(clickCount: event.clickCount, modifierFlags: event.modifierFlags),
+              row >= 0, column >= 0 else { return nil }
+
+        let pointInTable = tableView.convert(event.locationInWindow, from: nil)
+        guard tableView.row(at: pointInTable) == row,
+              tableView.column(at: pointInTable) == column,
+              let cell = tableView.view(atColumn: column, row: row, makeIfNecessary: false) as? GridCellTextField,
+              let url = cell.linkURL,
+              cell.isLink(at: cell.convert(event.locationInWindow, from: nil)) else { return nil }
+        return url
     }
 
     @objc private func tableViewDoubleClicked(_ sender: Any?) {
@@ -1051,16 +1079,6 @@ final class TableViewController: NSViewController {
 
         guard clickedRow >= 0, clickedCol >= 0, clickedCol < tableView.numberOfColumns else { return }
         guard let session = fileSession, session.isFullyLoaded else { return }
-
-        if let event = NSApp.currentEvent,
-           GridCellTextField.shouldSuppressEditingForLink(
-               clickCount: event.clickCount,
-               modifierFlags: event.modifierFlags
-           ),
-           let cell = tableView.view(atColumn: clickedCol, row: clickedRow, makeIfNecessary: false) as? GridCellTextField,
-           cell.isLink(at: cell.convert(event.locationInWindow, from: nil)) {
-            return
-        }
 
         let columnName = tableView.tableColumns[clickedCol].identifier.rawValue
 
@@ -1884,6 +1902,28 @@ extension TableViewController: NSTableViewDelegate {
         return rowView
     }
 
+    /// Keeps the current selection when the mouse event is a ⌘-click on link text, so opening
+    /// a link does not also toggle the row's selection.
+    func tableView(
+        _ tableView: NSTableView,
+        selectionIndexesForProposedSelection proposedSelectionIndexes: IndexSet
+    ) -> IndexSet {
+        guard clickableWebLinksEnabled,
+              tableView === self.tableView,
+              let event = NSApp.currentEvent,
+              event.type == .leftMouseDown || event.type == .leftMouseUp else {
+            return proposedSelectionIndexes
+        }
+
+        let pointInTable = tableView.convert(event.locationInWindow, from: nil)
+        let row = tableView.row(at: pointInTable)
+        let column = tableView.column(at: pointInTable)
+        guard commandClickedLinkURL(for: event, row: row, column: column) != nil else {
+            return proposedSelectionIndexes
+        }
+        return tableView.selectedRowIndexes
+    }
+
     func tableView(_ tableView: NSTableView, didClick tableColumn: NSTableColumn) {
         guard let session = fileSession else { return }
         let columnName = tableColumn.identifier.rawValue
@@ -1954,21 +1994,19 @@ extension TableViewController: NSTableViewDelegate {
 
         if let value = value {
             let linkURL: URL?
-            if SettingsManager.shared.clickableWebLinks,
+            if clickableWebLinksEnabled,
                case .string(let text) = value {
-                linkURL = HTTPURLParser.parse(
-                    text,
-                    allowUserInfo: SettingsManager.shared.allowCredentialedWebLinks
-                )
+                linkURL = HTTPURLParser.parse(text, allowUserInfo: credentialedWebLinksAllowed)
             } else {
                 linkURL = nil
             }
+            // Selection only affects link colouring; skip the IndexSet lookup for other cells.
             cell.attributedStringValue = formatValue(
                 value,
                 displayType: displayType,
                 rightAlign: isNumeric,
                 linkURL: linkURL,
-                isRowSelected: tableView.selectedRowIndexes.contains(row)
+                isRowSelected: linkURL != nil && tableView.selectedRowIndexes.contains(row)
             )
             cell.linkURL = linkURL
         } else {

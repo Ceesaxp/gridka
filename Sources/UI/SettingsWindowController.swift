@@ -18,7 +18,7 @@ final class SettingsWindowController: NSWindowController {
     private let thousandsSeparatorCheckbox = NSButton(checkboxWithTitle: "Use thousands separator (1,234,567)", target: nil, action: nil)
     private let decimalCommaCheckbox = NSButton(checkboxWithTitle: "Use comma as decimal delimiter (1.234,56)", target: nil, action: nil)
     private let sparklineCheckbox = NSButton(checkboxWithTitle: "Show sparklines in column headers", target: nil, action: nil)
-    private let clickableWebLinksCheckbox = NSButton(checkboxWithTitle: "Make web links clickable", target: nil, action: nil)
+    private let clickableWebLinksCheckbox = NSButton(checkboxWithTitle: "Make web links clickable (⌘-click to open)", target: nil, action: nil)
     private let allowCredentialedWebLinksCheckbox = NSButton(
         checkboxWithTitle: "Allow links containing usernames or passwords",
         target: nil,
