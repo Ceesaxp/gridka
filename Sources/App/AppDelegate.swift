@@ -12,6 +12,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     /// Used to bypass windowShouldClose when we've already handled the prompt.
     private var windowsClosingAfterPrompt: Set<NSWindow> = []
 
+    /// True while a Copy Selection query is running. Main-thread only. A second
+    /// Copy Selection request is ignored until the first one finishes.
+    private var isCopyingSelection = false
+
 
     /// Total memory budget for all DuckDB engines: 50% of physical RAM.
     private let totalMemoryBudget: UInt64 = ProcessInfo.processInfo.physicalMemory / 2
@@ -1000,20 +1004,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
     }
 
     private func copySelection(includeHeaders: Bool) {
+        guard !isCopyingSelection else { return }
         guard let session = activeTab?.fileSession, let tvc = activeTab?.tableViewController else { return }
         let selectedIndexes = tvc.tableView.selectedRowIndexes
         guard !selectedIndexes.isEmpty else { return }
+
+        let rowCountText = NumberFormatter.localizedString(from: NSNumber(value: selectedIndexes.count), number: .decimal)
+        let rowNoun = selectedIndexes.count == 1 ? "row" : "rows"
+        let progressMessage = "Copying \(rowCountText) \(rowNoun)…"
+        isCopyingSelection = true
+        tvc.statusBar.showMessage(progressMessage)
 
         session.fetchSelectionText(
             rowIndexes: selectedIndexes,
             columnNames: tvc.displayedColumnNames,
             includeHeaders: includeHeaders
-        ) { [weak self] result in
+        ) { [weak self, weak tvc] result in
+            self?.isCopyingSelection = false
             switch result {
             case .success(let text):
                 NSPasteboard.general.clearContents()
                 NSPasteboard.general.setString(text, forType: .string)
+                tvc?.statusBar.showMessage("Copied \(rowCountText) \(rowNoun)", clearAfter: 3)
             case .failure(let error):
+                tvc?.statusBar.clearMessage(progressMessage)
                 self?.showError(error, context: "copying selection")
             }
         }
@@ -1786,7 +1800,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         if menuItem.action == #selector(copySelectionAction(_:)) || menuItem.action == #selector(copySelectionWithHeadersAction(_:)) {
             let selectedCount = tvc?.tableView.selectedRowIndexes.count ?? 0
             // The rows come from a query on the loaded table, which the preview does not have yet.
-            return tvc?.isEditingCell != true && (session?.isFullyLoaded ?? false) && selectedCount > 0
+            return !isCopyingSelection && tvc?.isEditingCell != true && (session?.isFullyLoaded ?? false) && selectedCount > 0
         }
         if menuItem.action == #selector(addRowAction(_:)) {
             return !isSummary && (session?.isFullyLoaded ?? false)

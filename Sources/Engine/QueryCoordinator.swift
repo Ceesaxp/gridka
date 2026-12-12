@@ -17,7 +17,7 @@ final class QueryCoordinator {
             parts.append("WHERE \(whereClause)")
         }
 
-        let orderClause = buildOrderClause(for: state)
+        let orderClause = buildOrderClause(for: state, columns: columns)
         if !orderClause.isEmpty {
             parts.append("ORDER BY \(orderClause)")
         }
@@ -42,6 +42,9 @@ final class QueryCoordinator {
     }
 
     // MARK: - Static Helpers
+
+    /// Synthetic row identity column added when a file is fully loaded into `data`.
+    static let rowIdColumn = "_gridka_rowid"
 
     static func quote(_ identifier: String) -> String {
         let escaped = identifier.replacingOccurrences(of: "\"", with: "\"\"")
@@ -218,10 +221,22 @@ final class QueryCoordinator {
         return conditions.joined(separator: " OR ")
     }
 
-    private func buildOrderClause(for state: ViewState) -> String {
-        let parts = state.sortColumns.map { sortCol -> String in
+    /// Builds the ORDER BY terms for the current sort. When the queried table has
+    /// `_gridka_rowid`, it is appended as a final tiebreaker so that rows with equal
+    /// sort keys come back in the same order in every LIMIT/OFFSET query; without it,
+    /// pages and Copy Selection chunks can repeat or skip tied rows. Tables without the
+    /// column (preview, Group By summaries) are left as they are.
+    private func buildOrderClause(for state: ViewState, columns: [ColumnDescriptor]) -> String {
+        guard !state.sortColumns.isEmpty else { return "" }
+        var parts = state.sortColumns.map { sortCol -> String in
             let dir = sortCol.direction == .ascending ? "ASC" : "DESC"
             return "\(QueryCoordinator.quote(sortCol.column)) \(dir) NULLS LAST"
+        }
+        let rowIdColumn = QueryCoordinator.rowIdColumn
+        let tableHasRowId = columns.contains { $0.name == rowIdColumn }
+        let alreadySortedByRowId = state.sortColumns.contains { $0.column == rowIdColumn }
+        if tableHasRowId && !alreadySortedByRowId {
+            parts.append("\(QueryCoordinator.quote(rowIdColumn)) ASC")
         }
         return parts.joined(separator: ", ")
     }
