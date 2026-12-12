@@ -113,6 +113,13 @@ final class TableViewController: NSViewController {
     /// Tracks the previous sparkline setting to detect transitions in settingsDidChange.
     private var sparklinesWereEnabled: Bool = SettingsManager.shared.showSparklines
 
+    /// Tracks the previous uppercase-headers setting to detect transitions in settingsDidChange.
+    private var uppercaseHeadersWereEnabled: Bool = SettingsManager.shared.uppercaseColumnHeaders
+
+    /// Font used for cell text, the in-place edit field and auto-fit width measurement.
+    /// Refreshed from settings in updateFormattersFromSettings().
+    private var currentCellFont: NSFont = TableViewController.cellFont(monospaced: SettingsManager.shared.useMonospacedFont)
+
     /// Set to `true` by `tearDown()`. Guards `updateSparklines()` and other UI-mutation
     /// paths so that queued main-thread callbacks arriving after teardown cannot repopulate
     /// header cell sparkline data on cells that are about to be deallocated. (US-003)
@@ -330,6 +337,12 @@ final class TableViewController: NSViewController {
         updateFormattersFromSettings()
         reloadVisibleRows()
 
+        let uppercaseHeaders = SettingsManager.shared.uppercaseColumnHeaders
+        if uppercaseHeaders != uppercaseHeadersWereEnabled {
+            uppercaseHeadersWereEnabled = uppercaseHeaders
+            refreshHeaderTitles()
+        }
+
         let sparklinesEnabled = SettingsManager.shared.showSparklines
         if sparklinesEnabled != sparklinesWereEnabled {
             sparklinesWereEnabled = sparklinesEnabled
@@ -362,6 +375,38 @@ final class TableViewController: NSViewController {
         }
 
         dateFormatter.dateFormat = settings.dateFormat.rawValue
+
+        currentCellFont = Self.cellFont(monospaced: settings.useMonospacedFont)
+    }
+
+    // MARK: - Display Helpers
+
+    /// Returns the text shown in a column header for the given column name.
+    static func headerDisplayTitle(for name: String, uppercase: Bool) -> String {
+        uppercase ? name.uppercased() : name
+    }
+
+    /// Returns the font used for table cell text.
+    static func cellFont(monospaced: Bool) -> NSFont {
+        let size = NSFont.smallSystemFontSize
+        return monospaced
+            ? NSFont.monospacedSystemFont(ofSize: size, weight: .regular)
+            : NSFont.monospacedDigitSystemFont(ofSize: size, weight: .regular)
+    }
+
+    /// Header title for a column name according to the current settings.
+    private func headerTitle(for name: String) -> String {
+        Self.headerDisplayTitle(for: name, uppercase: SettingsManager.shared.uppercaseColumnHeaders)
+    }
+
+    /// Rebuilds header titles for all columns (plain and attributed, including
+    /// computed-column, sort and selection variants) without reloading data.
+    private func refreshHeaderTitles() {
+        for tableColumn in tableView.tableColumns {
+            tableColumn.title = headerTitle(for: tableColumn.identifier.rawValue)
+        }
+        updateSortIndicators()
+        tableView.headerView?.needsDisplay = true
     }
 
     private func updateHeaderHeight() {
@@ -497,7 +542,7 @@ final class TableViewController: NSViewController {
     /// Creates an NSTableColumn for a computed column with formula indicator.
     private func makeComputedTableColumn(name: String) -> NSTableColumn {
         let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(name))
-        column.title = name.uppercased()
+        column.title = headerTitle(for: name)
         column.width = max((name as NSString).size(withAttributes: [.font: NSFont.systemFont(ofSize: NSFont.systemFontSize)]).width + 50, 100)
         column.minWidth = 50
         column.maxWidth = 2000
@@ -521,7 +566,7 @@ final class TableViewController: NSViewController {
         result.append(formulaStr)
 
         // Column name (italic)
-        result.append(NSAttributedString(string: name.uppercased()))
+        result.append(NSAttributedString(string: headerTitle(for: name)))
 
         result.addAttributes([
             .font: NSFontManager.shared.convert(NSFont.systemFont(ofSize: NSFont.smallSystemFontSize), toHaveTrait: .italicFontMask),
@@ -1114,7 +1159,7 @@ final class TableViewController: NSViewController {
         field.isBordered = false
         field.drawsBackground = true
         field.backgroundColor = .controlBackgroundColor
-        field.font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
+        field.font = currentCellFont
         field.isEditable = true
         field.isSelectable = true
         field.focusRingType = .exterior
@@ -1467,7 +1512,6 @@ final class TableViewController: NSViewController {
     func autoFitAllColumns() {
         guard let session = fileSession else { return }
 
-        let cellFont = NSFont.monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
         let headerFont = NSFont.systemFont(ofSize: NSFont.systemFontSize)
         let sampleCount = min(100, session.viewState.totalFilteredRows)
 
@@ -1570,8 +1614,8 @@ final class TableViewController: NSViewController {
         // 4pt spacing between icon and column name
         result.append(NSAttributedString(string: "\u{2009} ")) // thin space + regular space ≈ 4pt
 
-        // Column name (uppercased)
-        result.append(NSAttributedString(string: columnName.uppercased()))
+        // Column name (uppercased unless disabled in settings)
+        result.append(NSAttributedString(string: headerTitle(for: columnName)))
 
         // Sort suffix (e.g., " ▲" or " 1▲")
         if !sortSuffix.isEmpty {
@@ -1583,7 +1627,7 @@ final class TableViewController: NSViewController {
 
     private func makeTableColumn(for descriptor: ColumnDescriptor) -> NSTableColumn {
         let column = NSTableColumn(identifier: NSUserInterfaceItemIdentifier(descriptor.name))
-        column.title = descriptor.name.uppercased() // plain title for internal use
+        column.title = headerTitle(for: descriptor.name) // plain title for internal use
         column.width = widthForColumn(descriptor)
         column.minWidth = 50
         column.maxWidth = 2000
@@ -1655,7 +1699,7 @@ final class TableViewController: NSViewController {
         ]))
 
         // Column name (italic)
-        result.append(NSAttributedString(string: name.uppercased()))
+        result.append(NSAttributedString(string: headerTitle(for: name)))
 
         // Sort suffix
         if !sortSuffix.isEmpty {
@@ -1706,7 +1750,8 @@ final class TableViewController: NSViewController {
         linkURL: URL? = nil,
         isRowSelected: Bool = false
     ) -> NSAttributedString {
-        var attrs: [NSAttributedString.Key: Any] = [:]
+        // Explicit cell font so rendering and auto-fit width measurement agree.
+        var attrs: [NSAttributedString.Key: Any] = [.font: currentCellFont]
         if rightAlign {
             attrs[.paragraphStyle] = TableViewController.rightParagraphStyle
         }
@@ -1939,12 +1984,13 @@ extension TableViewController: NSTableViewDelegate {
             textField.isSelectable = false
             textField.lineBreakMode = .byTruncatingTail
             textField.cell?.truncatesLastVisibleLine = true
-            textField.font = NSFont.monospacedDigitSystemFont(ofSize: NSFont.smallSystemFontSize, weight: .regular)
             textField.wantsLayer = true
             cellView = textField
         }
 
         guard let cell = cellView else { return nil }
+        // Set on every pass so reused cells pick up font setting changes.
+        cell.font = currentCellFont
 
         let value = session.rowCache.value(forRow: row, columnName: columnName)
 

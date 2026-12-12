@@ -312,6 +312,15 @@ final class HelpWindowController: NSWindowController {
         result.append(spacing())
         result.append(spacing())
 
+        result.append(styledSection("Display Settings"))
+        result.append(styledBody("""
+        Open Settings (Cmd+,) to change how data is shown: date format, thousands \
+        separator, decimal comma, uppercase column headers (on by default), and a \
+        monospaced font for cells (off by default).
+        """))
+        result.append(spacing())
+        result.append(spacing())
+
         result.append(styledSection("Column Sparklines"))
         result.append(styledBody("""
         Every column header displays a mini distribution chart (sparkline) that \
