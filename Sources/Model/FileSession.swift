@@ -228,8 +228,11 @@ final class FileSession {
         let whereClause = sourceSession.queryCoordinator.buildWhereSQL(for: sourceSession.viewState, columns: sourceSession.columns)
         let whereSQL = whereClause.isEmpty ? "" : " WHERE \(whereClause)"
 
-        // Build SELECT clause: group-by columns + aggregation expressions
-        var selectParts: [String] = []
+        // Build SELECT clause: row id + group-by columns + aggregation expressions.
+        // The row id gives sorted LIMIT/OFFSET queries on the summary a stable tiebreaker,
+        // as it does for the main `data` table. The query has no ORDER BY, so the id
+        // simply numbers the groups in the order the aggregation produced them.
+        var selectParts: [String] = ["row_number() OVER () AS \(QueryCoordinator.quote(QueryCoordinator.rowIdColumn))"]
         for col in definition.groupByColumns {
             selectParts.append(QueryCoordinator.quote(col))
         }
@@ -535,6 +538,10 @@ final class FileSession {
     /// paged row cache. Save As is the route for larger exports.
     static let maxCopySelectionRows = 1_000_000
 
+    /// Upper bound on the UTF-8 size of the text Copy Selection builds. Wide or text-heavy
+    /// rows can blow past sensible pasteboard sizes well before the row cap.
+    static let maxCopySelectionBytes = 256 * 1024 * 1024
+
     /// Rows fetched per query while the selection text is built.
     static let copySelectionChunkSize = 10_000
 
@@ -548,6 +555,7 @@ final class FileSession {
         columnNames: [String],
         includeHeaders: Bool,
         maxRows: Int = FileSession.maxCopySelectionRows,
+        maxBytes: Int = FileSession.maxCopySelectionBytes,
         chunkSize: Int = FileSession.copySelectionChunkSize,
         completion: @escaping (Result<String, Error>) -> Void
     ) {
@@ -571,11 +579,24 @@ final class FileSession {
         }
 
         queryQueue.async { [weak self] in
-            guard let self = self else { return }
+            guard let self = self else {
+                // Always answer, so callers can clear their in-flight state.
+                DispatchQueue.main.async { completion(.failure(GridkaError.sessionShutDown)) }
+                return
+            }
             do {
                 var lines: [String] = []
+                // Running UTF-8 size of `lines` joined with "\n".
+                var byteCount = 0
+                func append(_ line: String) throws {
+                    byteCount += line.utf8.count + (lines.isEmpty ? 0 : 1)
+                    guard byteCount <= maxBytes else {
+                        throw GridkaError.selectionTextTooLarge(limitBytes: maxBytes)
+                    }
+                    lines.append(line)
+                }
                 if includeHeaders {
-                    lines.append(TabularText.line(columnNames))
+                    try append(TabularText.line(columnNames))
                 }
                 for sql in queries {
                     let result = try self.engine.execute(sql)
@@ -589,7 +610,7 @@ final class FileSession {
                             guard let index = index else { return "" }
                             return TabularText.text(for: result.value(row: row, col: index))
                         }
-                        lines.append(TabularText.line(fields))
+                        try append(TabularText.line(fields))
                     }
                 }
                 let text = lines.joined(separator: "\n")

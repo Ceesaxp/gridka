@@ -202,6 +202,77 @@ final class QueryCoordinatorTests: XCTestCase {
         XCTAssertEqual(sql, "SELECT * FROM data ORDER BY \"name\" ASC NULLS LAST, \"age\" DESC NULLS LAST LIMIT 500 OFFSET 0")
     }
 
+    // MARK: - Sort Tiebreaker
+
+    private var columnsWithRowId: [ColumnDescriptor] {
+        [ColumnDescriptor(name: "_gridka_rowid", duckDBType: .bigint, displayType: .integer, index: 0)]
+            + sampleColumns.map { ColumnDescriptor(name: $0.name, duckDBType: $0.duckDBType, displayType: $0.displayType, index: $0.index + 1) }
+    }
+
+    func testSortOnTableWithRowIdEndsWithRowIdTiebreaker() {
+        let state = ViewState(
+            sortColumns: [SortColumn(column: "name", direction: .ascending)],
+            filters: [],
+            searchTerm: nil,
+            visibleRange: 0..<500,
+            totalFilteredRows: 1000
+        )
+        let sql = coordinator.buildQuery(for: state, columns: columnsWithRowId, range: 0..<500)
+        XCTAssertEqual(sql, "SELECT * FROM data ORDER BY \"name\" ASC NULLS LAST, \"_gridka_rowid\" ASC LIMIT 500 OFFSET 0")
+    }
+
+    func testMultiColumnSortOnTableWithRowIdEndsWithRowIdTiebreaker() {
+        let state = ViewState(
+            sortColumns: [
+                SortColumn(column: "name", direction: .ascending),
+                SortColumn(column: "age", direction: .descending),
+            ],
+            filters: [],
+            searchTerm: nil,
+            visibleRange: 0..<500,
+            totalFilteredRows: 1000
+        )
+        let sql = coordinator.buildQuery(for: state, columns: columnsWithRowId, range: 500..<1000)
+        XCTAssertEqual(sql, "SELECT * FROM data ORDER BY \"name\" ASC NULLS LAST, \"age\" DESC NULLS LAST, \"_gridka_rowid\" ASC LIMIT 500 OFFSET 500")
+    }
+
+    func testUnsortedQueryOnTableWithRowIdHasNoOrderBy() {
+        let state = ViewState(
+            sortColumns: [],
+            filters: [],
+            searchTerm: nil,
+            visibleRange: 0..<500,
+            totalFilteredRows: 1000
+        )
+        let sql = coordinator.buildQuery(for: state, columns: columnsWithRowId, range: 0..<500)
+        XCTAssertEqual(sql, "SELECT * FROM data LIMIT 500 OFFSET 0")
+    }
+
+    func testSortOnSummaryTableWithoutRowIdHasNoTiebreaker() {
+        coordinator.tableName = "summary_1"
+        let state = ViewState(
+            sortColumns: [SortColumn(column: "name", direction: .descending)],
+            filters: [],
+            searchTerm: nil,
+            visibleRange: 0..<500,
+            totalFilteredRows: 10
+        )
+        let sql = coordinator.buildQuery(for: state, columns: sampleColumns, range: 0..<500)
+        XCTAssertEqual(sql, "SELECT * FROM summary_1 ORDER BY \"name\" DESC NULLS LAST LIMIT 500 OFFSET 0")
+    }
+
+    func testSortByRowIdItselfIsNotRepeated() {
+        let state = ViewState(
+            sortColumns: [SortColumn(column: "_gridka_rowid", direction: .descending)],
+            filters: [],
+            searchTerm: nil,
+            visibleRange: 0..<500,
+            totalFilteredRows: 1000
+        )
+        let sql = coordinator.buildQuery(for: state, columns: columnsWithRowId, range: 0..<500)
+        XCTAssertEqual(sql, "SELECT * FROM data ORDER BY \"_gridka_rowid\" DESC NULLS LAST LIMIT 500 OFFSET 0")
+    }
+
     // MARK: - Combined Filter + Sort + Search
 
     func testCombinedFilterSortSearch() {

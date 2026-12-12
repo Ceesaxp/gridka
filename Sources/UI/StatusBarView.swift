@@ -195,6 +195,27 @@ final class StatusBarView: NSView {
         }
     }
 
+    /// Shows a short message in the progress area, such as the state of a background copy.
+    /// With `clearAfter`, the message is removed after that delay unless something else
+    /// has replaced it in the meantime.
+    func showMessage(_ text: String, clearAfter delay: TimeInterval? = nil) {
+        progressLabel.stringValue = text
+        guard let delay else { return }
+        DispatchQueue.main.asyncAfter(deadline: .now() + delay) { [weak self] in
+            guard let self = self else { return }
+            if self.progressLabel.stringValue == text {
+                self.progressLabel.stringValue = ""
+            }
+        }
+    }
+
+    /// Removes `text` from the progress area if it is still showing.
+    func clearMessage(_ text: String) {
+        if progressLabel.stringValue == text {
+            progressLabel.stringValue = ""
+        }
+    }
+
     func updateCellLocation(row: Int, columnName: String) {
         let rowText = StatusBarView.rowFormatter.string(from: NSNumber(value: row + 1)) ?? "\(row + 1)"
         cellLocationLabel.stringValue = "Row \(rowText) | Col: \(columnName)"
