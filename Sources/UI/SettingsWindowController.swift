@@ -20,7 +20,7 @@ final class SettingsWindowController: NSWindowController {
     private let uppercaseHeadersCheckbox = NSButton(checkboxWithTitle: "Show column headers in uppercase", target: nil, action: nil)
     private let monospacedFontCheckbox = NSButton(checkboxWithTitle: "Use monospaced font for cells", target: nil, action: nil)
     private let sparklineCheckbox = NSButton(checkboxWithTitle: "Show sparklines in column headers", target: nil, action: nil)
-    private let clickableWebLinksCheckbox = NSButton(checkboxWithTitle: "Make web links clickable", target: nil, action: nil)
+    private let clickableWebLinksCheckbox = NSButton(checkboxWithTitle: "Make web links clickable (⌘-click to open)", target: nil, action: nil)
     private let allowCredentialedWebLinksCheckbox = NSButton(
         checkboxWithTitle: "Allow links containing usernames or passwords",
         target: nil,

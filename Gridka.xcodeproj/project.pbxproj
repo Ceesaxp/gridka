@@ -10,6 +10,7 @@
 		025D161AFAD18C70038E602A /* DuckDBEngine.swift in Sources */ = {isa = PBXBuildFile; fileRef = B00F214CA34AF0DFD2013C74 /* DuckDBEngine.swift */; };
 		03098BFA16BA2C0C66D633D9 /* TableViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1168207DE5F39A9D60E99322 /* TableViewController.swift */; };
 		067F0438C86B695192BC31CA /* HTTPURLParser.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1872794A6102CDAF25778981 /* HTTPURLParser.swift */; };
+		6B40A5AED52EA9785D2C4EE8 /* GridCellViews.swift in Sources */ = {isa = PBXBuildFile; fileRef = 416C16D636C927A4AE6A8DF8 /* GridCellViews.swift */; };
 		08FA83CC46F43CB4F1DFB9E7 /* FileSessionCrashRegressionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = F0167333A7467F79F5487189 /* FileSessionCrashRegressionTests.swift */; };
 		09196D1921A3B731714C2BF0 /* ColumnDescriptor.swift in Sources */ = {isa = PBXBuildFile; fileRef = DBF535A46B11B725AB239D85 /* ColumnDescriptor.swift */; };
 		0BA303F61CDE98113F15FAE8 /* GridkaTestHelpers.swift in Sources */ = {isa = PBXBuildFile; fileRef = DFC3AA1AF674C208ECA378FD /* GridkaTestHelpers.swift */; };
@@ -121,6 +122,7 @@
 		148A6DDD81329D4341B12A95 /* ComputedColumnPanelController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ComputedColumnPanelController.swift; sourceTree = "<group>"; };
 		15FCA2638045DB76E9039F92 /* GridkaTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GridkaTests.swift; sourceTree = "<group>"; };
 		1872794A6102CDAF25778981 /* HTTPURLParser.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = HTTPURLParser.swift; sourceTree = "<group>"; };
+		416C16D636C927A4AE6A8DF8 /* GridCellViews.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GridCellViews.swift; sourceTree = "<group>"; };
 		18BD14A2379A4CF2905D7D7C /* SearchBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchBarView.swift; sourceTree = "<group>"; };
 		1948F2C9A6E24B144656D488 /* ViewState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ViewState.swift; sourceTree = "<group>"; };
 		1CECB8E24CB06B3026E6B2AD /* cb-companies.csv */ = {isa = PBXFileReference; path = "cb-companies.csv"; sourceTree = "<group>"; };
@@ -268,6 +270,7 @@
 				02189A05DDD0014F6A738AB9 /* FilterPopoverViewController.swift */,
 				675C8373DE67B390BDF3D56F /* FrequencyBarChartView.swift */,
 				8F5B2E9C45FF7BE9B2E9C7B7 /* FrequencyPanelController.swift */,
+				416C16D636C927A4AE6A8DF8 /* GridCellViews.swift */,
 				2E855B5DD828CDC8148B73A2 /* GroupByPanelController.swift */,
 				DB01BCC199BE389372DD1EC7 /* HelpWindowController.swift */,
 				0C8A563F4BB78B24274859F8 /* HistogramView.swift */,
@@ -560,6 +563,7 @@
 				C90F7FC720259919E3F5D3F8 /* FilterPopoverViewController.swift in Sources */,
 				97BB0332452B5D025E29265D /* FrequencyBarChartView.swift in Sources */,
 				AF4E4BFFF3691EA2AF67AFE9 /* FrequencyPanelController.swift in Sources */,
+				6B40A5AED52EA9785D2C4EE8 /* GridCellViews.swift in Sources */,
 				17F7AD8BD0ABAD27C9FE5806 /* GridkaError.swift in Sources */,
 				63285D263445081D0918D2F8 /* GroupByPanelController.swift in Sources */,
 				067F0438C86B695192BC31CA /* HTTPURLParser.swift in Sources */,

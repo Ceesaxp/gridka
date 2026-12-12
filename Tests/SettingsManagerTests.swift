@@ -31,11 +31,17 @@ final class SettingsManagerTests: XCTestCase {
         super.tearDown()
     }
 
-    func testClickableWebLinksDefaultToEnabled() {
+    func testClickableWebLinksDefaultToDisabled() {
+        XCTAssertFalse(SettingsManager.shared.clickableWebLinks)
+    }
+
+    func testClickableWebLinksCanBeEnabled() {
+        SettingsManager.shared.clickableWebLinks = true
         XCTAssertTrue(SettingsManager.shared.clickableWebLinks)
     }
 
-    func testClickableWebLinksCanBeDisabled() {
+    func testClickableWebLinksCanBeDisabledAgain() {
+        SettingsManager.shared.clickableWebLinks = true
         SettingsManager.shared.clickableWebLinks = false
         XCTAssertFalse(SettingsManager.shared.clickableWebLinks)
     }
