@@ -38,11 +38,17 @@ Most CSV tools either choke on large files (Excel, Numbers), consume absurd memo
 
 ### Mac App Store
 
-*Coming soon.*
+[Get Gridka on the Mac App Store](https://apps.apple.com/app/gridka/id6759612463).
+
+### Homebrew
+
+```bash
+brew install --cask ceesaxp/tap/gridka
+```
 
 ### Download
 
-Grab the latest `.zip` from [Releases](https://github.com/Ceesaxp/gridka/releases), unzip, and drag `Gridka.app` to `/Applications`.
+Grab the latest signed and notarized `Gridka-<version>.dmg` from [Releases](https://github.com/Ceesaxp/gridka/releases), open it, and drag `Gridka.app` to `/Applications`.
 
 ### Building from Source
 
@@ -99,6 +105,7 @@ open Gridka.xcodeproj
 | Right-click cell | Copy / filter by value / exclude value |
 | Double-click divider | Auto-fit column width |
 | Double-click cell | Inline edit |
+| Cmd+click link | Open web link (when enabled in Settings) |
 | Drag & drop | Open CSV by dragging onto window |
 
 ## Architecture
