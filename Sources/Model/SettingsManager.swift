@@ -33,6 +33,8 @@ final class SettingsManager {
         static let allowCredentialedWebLinks = "GridkaAllowCredentialedWebLinks"
         static let analysisToolbarVisible = "GridkaAnalysisToolbarVisible"
         static let profilerSidebarVisible = "GridkaProfilerSidebarVisible"
+        static let uppercaseColumnHeaders = "GridkaUppercaseColumnHeaders"
+        static let useMonospacedFont = "GridkaUseMonospacedFont"
     }
 
     private init() {}
@@ -134,6 +136,31 @@ final class SettingsManager {
         }
         set {
             UserDefaults.standard.set(newValue, forKey: Keys.profilerSidebarVisible)
+            notifyChange()
+        }
+    }
+
+    /// Whether column header titles are displayed in uppercase. Defaults to true.
+    var uppercaseColumnHeaders: Bool {
+        get {
+            if UserDefaults.standard.object(forKey: Keys.uppercaseColumnHeaders) == nil {
+                return true
+            }
+            return UserDefaults.standard.bool(forKey: Keys.uppercaseColumnHeaders)
+        }
+        set {
+            UserDefaults.standard.set(newValue, forKey: Keys.uppercaseColumnHeaders)
+            notifyChange()
+        }
+    }
+
+    /// Whether table cells use a fully monospaced font. Defaults to false.
+    var useMonospacedFont: Bool {
+        get {
+            return UserDefaults.standard.bool(forKey: Keys.useMonospacedFont)
+        }
+        set {
+            UserDefaults.standard.set(newValue, forKey: Keys.useMonospacedFont)
             notifyChange()
         }
     }

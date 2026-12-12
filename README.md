@@ -24,6 +24,7 @@ Most CSV tools either choke on large files (Excel, Numbers), consume absurd memo
 - **Cell editing** — double-click to edit, save back to CSV
 - **Multi-tab** — open multiple files in tabs within a single window
 - **Quick Look** — preview CSV files in Finder via Quick Look extension
+- **Display settings** — `Cmd+,` to toggle uppercase column headers and a monospaced cell font, plus number/date formats
 
 ### Analysis
 

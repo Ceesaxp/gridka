@@ -17,6 +17,8 @@ final class SettingsWindowController: NSWindowController {
     private let dateFormatPopup = NSPopUpButton(frame: .zero, pullsDown: false)
     private let thousandsSeparatorCheckbox = NSButton(checkboxWithTitle: "Use thousands separator (1,234,567)", target: nil, action: nil)
     private let decimalCommaCheckbox = NSButton(checkboxWithTitle: "Use comma as decimal delimiter (1.234,56)", target: nil, action: nil)
+    private let uppercaseHeadersCheckbox = NSButton(checkboxWithTitle: "Show column headers in uppercase", target: nil, action: nil)
+    private let monospacedFontCheckbox = NSButton(checkboxWithTitle: "Use monospaced font for cells", target: nil, action: nil)
     private let sparklineCheckbox = NSButton(checkboxWithTitle: "Show sparklines in column headers", target: nil, action: nil)
     private let clickableWebLinksCheckbox = NSButton(checkboxWithTitle: "Make web links clickable", target: nil, action: nil)
     private let allowCredentialedWebLinksCheckbox = NSButton(
@@ -27,7 +29,7 @@ final class SettingsWindowController: NSWindowController {
 
     convenience init() {
         let window = NSWindow(
-            contentRect: NSRect(x: 0, y: 0, width: 420, height: 310),
+            contentRect: NSRect(x: 0, y: 0, width: 420, height: 380),
             styleMask: [.titled, .closable],
             backing: .buffered,
             defer: false
@@ -88,6 +90,15 @@ final class SettingsWindowController: NSWindowController {
         stack.addArrangedSubview(separator)
         separator.widthAnchor.constraint(equalTo: stack.widthAnchor).isActive = true
 
+        // Column headers and cell font
+        uppercaseHeadersCheckbox.target = self
+        uppercaseHeadersCheckbox.action = #selector(uppercaseHeadersChanged(_:))
+        stack.addArrangedSubview(uppercaseHeadersCheckbox)
+
+        monospacedFontCheckbox.target = self
+        monospacedFontCheckbox.action = #selector(monospacedFontChanged(_:))
+        stack.addArrangedSubview(monospacedFontCheckbox)
+
         // Sparklines
         sparklineCheckbox.target = self
         sparklineCheckbox.action = #selector(sparklineChanged(_:))
@@ -117,6 +128,8 @@ final class SettingsWindowController: NSWindowController {
 
         thousandsSeparatorCheckbox.state = settings.useThousandsSeparator ? .on : .off
         decimalCommaCheckbox.state = settings.useDecimalComma ? .on : .off
+        uppercaseHeadersCheckbox.state = settings.uppercaseColumnHeaders ? .on : .off
+        monospacedFontCheckbox.state = settings.useMonospacedFont ? .on : .off
         sparklineCheckbox.state = settings.showSparklines ? .on : .off
         clickableWebLinksCheckbox.state = settings.clickableWebLinks ? .on : .off
         allowCredentialedWebLinksCheckbox.state = settings.allowCredentialedWebLinks ? .on : .off
@@ -139,6 +152,14 @@ final class SettingsWindowController: NSWindowController {
         SettingsManager.shared.useDecimalComma = (sender.state == .on)
         // Refresh the other checkbox (mutual exclusivity)
         thousandsSeparatorCheckbox.state = SettingsManager.shared.useThousandsSeparator ? .on : .off
+    }
+
+    @objc private func uppercaseHeadersChanged(_ sender: NSButton) {
+        SettingsManager.shared.uppercaseColumnHeaders = (sender.state == .on)
+    }
+
+    @objc private func monospacedFontChanged(_ sender: NSButton) {
+        SettingsManager.shared.useMonospacedFont = (sender.state == .on)
     }
 
     @objc private func sparklineChanged(_ sender: NSButton) {
