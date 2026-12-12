@@ -61,6 +61,7 @@ final class CopySelectionTests: XCTestCase {
         columns: [String],
         headers: Bool = false,
         maxRows: Int = FileSession.maxCopySelectionRows,
+        maxBytes: Int = FileSession.maxCopySelectionBytes,
         chunkSize: Int = FileSession.copySelectionChunkSize
     ) throws -> String {
         let done = expectation(description: "copy selection")
@@ -68,7 +69,7 @@ final class CopySelectionTests: XCTestCase {
         onMain {
             session.fetchSelectionText(
                 rowIndexes: rows, columnNames: columns, includeHeaders: headers,
-                maxRows: maxRows, chunkSize: chunkSize
+                maxRows: maxRows, maxBytes: maxBytes, chunkSize: chunkSize
             ) { result in
                 outcome = result
                 done.fulfill()
@@ -139,5 +140,101 @@ final class CopySelectionTests: XCTestCase {
             XCTAssertEqual(selected, 3)
             XCTAssertEqual(limit, 2)
         }
+    }
+
+    func testSelectionFollowsTheCurrentColumnFilter() throws {
+        let session = try makeLoadedSession()
+        let filtered = expectation(description: "filter applied")
+        onMain {
+            var state = session.viewState
+            state.filters = [ColumnFilter(column: "name", operator: .startsWith, value: .string("e"))]
+            session.updateViewState(state) { filtered.fulfill() }
+        }
+        wait(for: [filtered], timeout: 60)
+        let text = try selectionText(session, rows: IndexSet(integer: 0), columns: ["id", "name"])
+        XCTAssertEqual(text, "5\tepsilon")
+    }
+
+    func testChunkedCopySortedByTiedKeysHasEveryRowExactlyOnce() throws {
+        let url = directory.appendingPathComponent("ties.csv")
+        let rowCount = 20
+        var csv = "id,grp\n"
+        for id in 1...rowCount {
+            csv += "\(id),\(id % 2 == 0 ? "even" : "odd")\n"
+        }
+        try csv.write(to: url, atomically: true, encoding: .utf8)
+        let session = try FileSession(filePath: url)
+        try loadSessionFully(session)
+        queueStateMutation(session) { $0.sortColumns = [SortColumn(column: "grp", direction: .ascending)] }
+
+        let text = try selectionText(session, rows: IndexSet(integersIn: 0..<rowCount), columns: ["id"], chunkSize: 3)
+        let ids = text.split(separator: "\n").map(String.init)
+        XCTAssertEqual(ids.count, rowCount, "copied \(ids)")
+        XCTAssertEqual(Set(ids), Set((1...rowCount).map(String.init)), "duplicated or dropped rows: \(ids)")
+        XCTAssertEqual(ids, (2...rowCount).filter { $0 % 2 == 0 }.map(String.init) + (1...rowCount).filter { $0 % 2 == 1 }.map(String.init),
+                       "tied rows should fall back to file order")
+    }
+
+    func testChunkedCopyOfSortedSummaryWithTiedKeysHasEveryGroupExactlyOnce() throws {
+        let url = directory.appendingPathComponent("groups.csv")
+        let groupCount = 20
+        var csv = "grp,val\n"
+        for group in 1...groupCount {
+            // Every group gets the same row count, so COUNT(*) ties across all groups.
+            csv += "g\(group),1\ng\(group),2\n"
+        }
+        try csv.write(to: url, atomically: true, encoding: .utf8)
+        let source = try FileSession(filePath: url)
+        try loadSessionFully(source)
+
+        let created = expectation(description: "summary created")
+        var summaryResult: Result<FileSession, Error>?
+        onMain {
+            FileSession.createSummarySession(
+                from: source,
+                definition: GroupByDefinition(
+                    groupByColumns: ["grp"],
+                    aggregations: [AggregationEntry(columnName: "*", function: .count)]
+                )
+            ) { result in
+                summaryResult = result
+                created.fulfill()
+            }
+        }
+        wait(for: [created], timeout: 60)
+        let summary = try XCTUnwrap(summaryResult).get()
+        defer { onMain { summary.dropSummaryTable() } }
+
+        var summaryColumns: [String] = []
+        onMain { summaryColumns = summary.columns.map(\.name) }
+        let columnsRead = expectation(description: "columns read")
+        onMain { columnsRead.fulfill() }
+        wait(for: [columnsRead], timeout: 10)
+        XCTAssertTrue(summaryColumns.contains("_gridka_rowid"), "summary table should carry a row id: \(summaryColumns)")
+
+        queueStateMutation(summary) { $0.sortColumns = [SortColumn(column: "COUNT(*)", direction: .descending)] }
+        let text = try selectionText(summary, rows: IndexSet(integersIn: 0..<groupCount), columns: ["grp"], chunkSize: 3)
+        let groups = text.split(separator: "\n").map(String.init)
+        XCTAssertEqual(groups.count, groupCount, "copied \(groups)")
+        XCTAssertEqual(Set(groups), Set((1...groupCount).map { "g\($0)" }), "duplicated or dropped groups: \(groups)")
+    }
+
+    func testSelectionAboveTheByteBudgetIsRefused() throws {
+        let session = try makeLoadedSession()
+        XCTAssertThrowsError(
+            try selectionText(session, rows: IndexSet(integersIn: 0..<5), columns: ["id", "name"], maxBytes: 16, chunkSize: 2)
+        ) { error in
+            guard case GridkaError.selectionTextTooLarge(let limitBytes) = error else {
+                return XCTFail("expected selectionTextTooLarge, got \(error)")
+            }
+            XCTAssertEqual(limitBytes, 16)
+        }
+    }
+
+    func testSelectionWithinTheByteBudgetIsCopied() throws {
+        let session = try makeLoadedSession()
+        // "1\talpha\n2\tbeta" is 14 bytes.
+        let text = try selectionText(session, rows: IndexSet(integersIn: 0..<2), columns: ["id", "name"], maxBytes: 14)
+        XCTAssertEqual(text, "1\talpha\n2\tbeta")
     }
 }

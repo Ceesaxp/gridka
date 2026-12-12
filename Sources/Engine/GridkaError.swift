@@ -12,6 +12,8 @@ enum GridkaError: LocalizedError {
     case sessionShutDown
     /// Copy Selection builds its text in memory, so it refuses selections above a row limit.
     case selectionTooLarge(selected: Int, limit: Int)
+    /// Copy Selection also refuses a selection whose text grows past a byte budget.
+    case selectionTextTooLarge(limitBytes: Int)
 
     var errorDescription: String? {
         switch self {
@@ -31,6 +33,9 @@ enum GridkaError: LocalizedError {
             return "Session was closed"
         case .selectionTooLarge(let selected, let limit):
             return "\(selected) rows are selected, but Copy Selection handles at most \(limit) rows. Use File > Save As to export a larger result."
+        case .selectionTextTooLarge(let limitBytes):
+            let limitText = ByteCountFormatter.string(fromByteCount: Int64(limitBytes), countStyle: .memory)
+            return "The selected cells add up to more than \(limitText), the most Copy Selection puts on the clipboard. Use File > Save As to export a larger result."
         }
     }
 }
