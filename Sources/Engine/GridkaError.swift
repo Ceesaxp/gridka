@@ -10,6 +10,8 @@ enum GridkaError: LocalizedError {
     /// The FileSession was shut down (tab/window closed) while an async operation
     /// was in flight. This is a normal cancellation, not a user-visible error. (US-004)
     case sessionShutDown
+    /// Copy Selection builds its text in memory, so it refuses selections above a row limit.
+    case selectionTooLarge(selected: Int, limit: Int)
 
     var errorDescription: String? {
         switch self {
@@ -27,6 +29,8 @@ enum GridkaError: LocalizedError {
             return message
         case .sessionShutDown:
             return "Session was closed"
+        case .selectionTooLarge(let selected, let limit):
+            return "\(selected) rows are selected, but Copy Selection handles at most \(limit) rows. Use File > Save As to export a larger result."
         }
     }
 }

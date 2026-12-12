@@ -528,6 +528,87 @@ final class FileSession {
         }
     }
 
+    // MARK: - Copy Selection
+
+    /// Upper bound on the rows that Copy Selection puts on the pasteboard. The text is
+    /// built in memory, so an unbounded Select All on a 100M-row file would defeat the
+    /// paged row cache. Save As is the route for larger exports.
+    static let maxCopySelectionRows = 1_000_000
+
+    /// Rows fetched per query while the selection text is built.
+    static let copySelectionChunkSize = 10_000
+
+    /// Builds tab-separated text for the given display rows and columns, in display order.
+    ///
+    /// The rows are queried from DuckDB with the current sort, filters and search instead
+    /// of read from the row cache: a selection can span far more rows than the cache holds.
+    /// Calls completion on the main thread.
+    func fetchSelectionText(
+        rowIndexes: IndexSet,
+        columnNames: [String],
+        includeHeaders: Bool,
+        maxRows: Int = FileSession.maxCopySelectionRows,
+        chunkSize: Int = FileSession.copySelectionChunkSize,
+        completion: @escaping (Result<String, Error>) -> Void
+    ) {
+        dispatchPrecondition(condition: .onQueue(.main))
+        guard rowIndexes.count <= maxRows else {
+            completion(.failure(GridkaError.selectionTooLarge(selected: rowIndexes.count, limit: maxRows)))
+            return
+        }
+
+        // Build all SQL on the main thread so the queries share one ViewState snapshot.
+        let state = viewState
+        let currentColumns = columns
+        var queries: [String] = []
+        for range in rowIndexes.rangeView {
+            var start = range.lowerBound
+            while start < range.upperBound {
+                let end = min(start + max(chunkSize, 1), range.upperBound)
+                queries.append(queryCoordinator.buildQuery(for: state, columns: currentColumns, range: start..<end))
+                start = end
+            }
+        }
+
+        queryQueue.async { [weak self] in
+            guard let self = self else { return }
+            do {
+                var lines: [String] = []
+                if includeHeaders {
+                    lines.append(TabularText.line(columnNames))
+                }
+                for sql in queries {
+                    let result = try self.engine.execute(sql)
+                    var indexByName: [String: Int] = [:]
+                    for index in 0..<result.columnCount where indexByName[result.columnName(at: index)] == nil {
+                        indexByName[result.columnName(at: index)] = index
+                    }
+                    let columnIndexes = columnNames.map { indexByName[$0] }
+                    for row in 0..<result.rowCount {
+                        let fields = columnIndexes.map { index -> String in
+                            guard let index = index else { return "" }
+                            return TabularText.text(for: result.value(row: row, col: index))
+                        }
+                        lines.append(TabularText.line(fields))
+                    }
+                }
+                let text = lines.joined(separator: "\n")
+
+                DispatchQueue.main.async {
+                    guard !self.isShutDown else {
+                        completion(.failure(GridkaError.sessionShutDown))
+                        return
+                    }
+                    completion(.success(text))
+                }
+            } catch {
+                DispatchQueue.main.async {
+                    completion(.failure(error))
+                }
+            }
+        }
+    }
+
     // MARK: - Reload with Header Toggle
 
     func reload(withHeaders: Bool, progress: @escaping (Double) -> Void, completion: @escaping (Result<Int, Error>) -> Void) {

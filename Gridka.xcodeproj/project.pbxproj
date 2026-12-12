@@ -20,12 +20,14 @@
 		1C2E9724C5CF7EE34831387A /* PreviewProvider.swift in Sources */ = {isa = PBXBuildFile; fileRef = E4F611C0100D0E475878D269 /* PreviewProvider.swift */; };
 		20E21C5829857898A553B5E8 /* AsyncInvalidationRegressionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 827FB26A316674D273763D8A /* AsyncInvalidationRegressionTests.swift */; };
 		44E010CD2BD6D258B7F1D93A /* QueryCoordinatorTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 03F6EA6E4B2F86186B51B0CE /* QueryCoordinatorTests.swift */; };
+		5E3C7A149E2EDDD54E85F585 /* TabularText.swift in Sources */ = {isa = PBXBuildFile; fileRef = 81AEC436DE63FD5AC1855228 /* TabularText.swift */; };
 		60039A675F99F1A89C44D952 /* AppDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = A13BAF1CD30635DBC5A3C6BB /* AppDelegate.swift */; };
 		611DF393CA57236B7A4BBBB5 /* RenameColumnPopoverController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1E553B133E5373521C491798 /* RenameColumnPopoverController.swift */; };
 		6231DE89BF13F756478E2113 /* FilterBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 78B4F3196FBFD18EE1CEFE04 /* FilterBarView.swift */; };
 		63285D263445081D0918D2F8 /* GroupByPanelController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E855B5DD828CDC8148B73A2 /* GroupByPanelController.swift */; };
 		6DFB513A6371B55335829428 /* FileSession.swift in Sources */ = {isa = PBXBuildFile; fileRef = 36BE1292EC44C7C3C6B357F8 /* FileSession.swift */; };
 		717D8CE6633935DAB0DAF4A3 /* SearchBarView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 18BD14A2379A4CF2905D7D7C /* SearchBarView.swift */; };
+		79273545D56EBC9E33053EE3 /* CopySelectionTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3399DDE2B0BA88921410E677 /* CopySelectionTests.swift */; };
 		80A7FD7B1EB4B3F189E41278 /* ComputedColumnPanelController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 148A6DDD81329D4341B12A95 /* ComputedColumnPanelController.swift */; };
 		86E80D6DDFFC6D2ED897F268 /* DuckDBResultBoundsTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 8A9FFA4EA1DC35A80DA3BD2A /* DuckDBResultBoundsTests.swift */; };
 		88717FF3150E57A0F42F2712 /* ColumnSummary.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3F0514B553D8369EA17C238D /* ColumnSummary.swift */; };
@@ -123,6 +125,7 @@
 		29D57AE55F0973A3DAF3E566 /* SaveTmpFileRegressionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SaveTmpFileRegressionTests.swift; sourceTree = "<group>"; };
 		2C71D93679EE4326E40DE343 /* Gridka.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Gridka.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		2E855B5DD828CDC8148B73A2 /* GroupByPanelController.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GroupByPanelController.swift; sourceTree = "<group>"; };
+		3399DDE2B0BA88921410E677 /* CopySelectionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CopySelectionTests.swift; sourceTree = "<group>"; };
 		34F32E97C84532FE333CC550 /* ProfilerSidebarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfilerSidebarView.swift; sourceTree = "<group>"; };
 		36241D62915EDB2349369A0E /* GridkaTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = GridkaTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 		36BE1292EC44C7C3C6B357F8 /* FileSession.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileSession.swift; sourceTree = "<group>"; };
@@ -138,6 +141,7 @@
 		78B4F3196FBFD18EE1CEFE04 /* FilterBarView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FilterBarView.swift; sourceTree = "<group>"; };
 		7B0B36184783559FAD4B4095 /* DetailPaneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DetailPaneView.swift; sourceTree = "<group>"; };
 		7C72561B0D6B94EE6B2F0651 /* ProfilerQueryBuilder.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ProfilerQueryBuilder.swift; sourceTree = "<group>"; };
+		81AEC436DE63FD5AC1855228 /* TabularText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TabularText.swift; sourceTree = "<group>"; };
 		827FB26A316674D273763D8A /* AsyncInvalidationRegressionTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AsyncInvalidationRegressionTests.swift; sourceTree = "<group>"; };
 		8386EE403F8E135B0B6E8392 /* RowCache.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RowCache.swift; sourceTree = "<group>"; };
 		855E318C43B795EAB8BC69CB /* Gridka-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "Gridka-Bridging-Header.h"; sourceTree = "<group>"; };
@@ -211,6 +215,7 @@
 				36BE1292EC44C7C3C6B357F8 /* FileSession.swift */,
 				F8728176BC67BC3E88503A1F /* SettingsManager.swift */,
 				095EE326D464CF571C069CEA /* TabContext.swift */,
+				81AEC436DE63FD5AC1855228 /* TabularText.swift */,
 				1948F2C9A6E24B144656D488 /* ViewState.swift */,
 			);
 			path = Model;
@@ -300,6 +305,7 @@
 				B190E556873AFF3CA89009D9 /* 12data_forex.csv */,
 				827FB26A316674D273763D8A /* AsyncInvalidationRegressionTests.swift */,
 				1CECB8E24CB06B3026E6B2AD /* cb-companies.csv */,
+				3399DDE2B0BA88921410E677 /* CopySelectionTests.swift */,
 				4A08E49F2EDFE3A3A8F8F87D /* CrashRegressionSuiteTests.swift */,
 				8A9FFA4EA1DC35A80DA3BD2A /* DuckDBResultBoundsTests.swift */,
 				295CD84B9E7A7445423A459E /* ExpressionInjectionTests.swift */,
@@ -507,6 +513,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				20E21C5829857898A553B5E8 /* AsyncInvalidationRegressionTests.swift in Sources */,
+				79273545D56EBC9E33053EE3 /* CopySelectionTests.swift in Sources */,
 				F118F0A9549D0DC798124D20 /* CrashRegressionSuiteTests.swift in Sources */,
 				86E80D6DDFFC6D2ED897F268 /* DuckDBResultBoundsTests.swift in Sources */,
 				D41544D8692C6AD39F339803 /* ExpressionInjectionTests.swift in Sources */,
@@ -559,6 +566,7 @@
 				E5577C229385C5F5D2D2EA12 /* StatusBarView.swift in Sources */,
 				FF35DBFAD0F2839243FC2CAA /* TabContext.swift in Sources */,
 				03098BFA16BA2C0C66D633D9 /* TableViewController.swift in Sources */,
+				5E3C7A149E2EDDD54E85F585 /* TabularText.swift in Sources */,
 				CE345F3ACB130037891E147C /* TopValuesView.swift in Sources */,
 				A100AD54FC9B8C96ACEAC96F /* ViewState.swift in Sources */,
 				FD849E45C2DC289455F834E5 /* main.swift in Sources */,

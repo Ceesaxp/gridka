@@ -80,6 +80,8 @@ open Gridka.xcodeproj
 | `Cmd+C` | Copy cell value |
 | `Shift+Cmd+C` | Copy entire row |
 | `Option+Cmd+C` | Copy column (visible rows) |
+| `Ctrl+Cmd+C` | Copy selected rows as a table (tab-separated) |
+| `Ctrl+Shift+Cmd+C` | Copy selected rows with column headers |
 | `Shift+Cmd+D` | Toggle detail pane |
 | `Shift+Cmd+P` | Toggle column profiler |
 | `Option+Cmd+T` | Show analysis toolbar |

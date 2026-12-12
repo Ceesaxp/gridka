@@ -250,6 +250,16 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         copyColumnItem.target = self
         editMenu.addItem(copyColumnItem)
 
+        let copySelectionItem = NSMenuItem(title: "Copy Selection as table", action: #selector(copySelectionAction(_:)), keyEquivalent: "c")
+        copySelectionItem.keyEquivalentModifierMask = [.command, .control]
+        copySelectionItem.target = self
+        editMenu.addItem(copySelectionItem)
+
+        let copySelectionHeadersItem = NSMenuItem(title: "Copy Selection (with column headers) as table", action: #selector(copySelectionWithHeadersAction(_:)), keyEquivalent: "c")
+        copySelectionHeadersItem.keyEquivalentModifierMask = [.command, .control, .shift]
+        copySelectionHeadersItem.target = self
+        editMenu.addItem(copySelectionHeadersItem)
+
         editMenu.addItem(NSMenuItem.separator())
 
         editMenu.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
@@ -979,6 +989,34 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
 
     @objc private func copyColumnAction(_ sender: Any?) {
         activeTab?.tableViewController?.copyColumnValues(sender)
+    }
+
+    @objc private func copySelectionAction(_ sender: Any?) {
+        copySelection(includeHeaders: false)
+    }
+
+    @objc private func copySelectionWithHeadersAction(_ sender: Any?) {
+        copySelection(includeHeaders: true)
+    }
+
+    private func copySelection(includeHeaders: Bool) {
+        guard let session = activeTab?.fileSession, let tvc = activeTab?.tableViewController else { return }
+        let selectedIndexes = tvc.tableView.selectedRowIndexes
+        guard !selectedIndexes.isEmpty else { return }
+
+        session.fetchSelectionText(
+            rowIndexes: selectedIndexes,
+            columnNames: tvc.displayedColumnNames,
+            includeHeaders: includeHeaders
+        ) { [weak self] result in
+            switch result {
+            case .success(let text):
+                NSPasteboard.general.clearContents()
+                NSPasteboard.general.setString(text, forType: .string)
+            case .failure(let error):
+                self?.showError(error, context: "copying selection")
+            }
+        }
     }
 
     // MARK: - Settings
@@ -1744,6 +1782,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuItemValidation {
         }
         if menuItem.action == #selector(copyRowAction(_:)) || menuItem.action == #selector(copyColumnAction(_:)) {
             return tvc != nil && tvc?.isEditingCell != true
+        }
+        if menuItem.action == #selector(copySelectionAction(_:)) || menuItem.action == #selector(copySelectionWithHeadersAction(_:)) {
+            let selectedCount = tvc?.tableView.selectedRowIndexes.count ?? 0
+            // The rows come from a query on the loaded table, which the preview does not have yet.
+            return tvc?.isEditingCell != true && (session?.isFullyLoaded ?? false) && selectedCount > 0
         }
         if menuItem.action == #selector(addRowAction(_:)) {
             return !isSummary && (session?.isFullyLoaded ?? false)

@@ -1287,6 +1287,14 @@ final class TableViewController: NSViewController {
         return values.joined(separator: "\n")
     }
 
+    /// Names of the data columns as displayed, left to right. Hidden columns are not
+    /// in the table, and the synthetic row id is never part of what the user copies.
+    var displayedColumnNames: [String] {
+        return tableView.tableColumns
+            .map { $0.identifier.rawValue }
+            .filter { $0 != "_gridka_rowid" }
+    }
+
     /// True while an inline cell edit is in progress. Grid-wide commands
     /// (copy row/column, delete rows) stand down so their key equivalents fall
     /// through to the field editor — ⌘⌫ in particular means "delete to start of
