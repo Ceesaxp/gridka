@@ -7,11 +7,42 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [1.4.0] - 2026-12-12
+
 ### Added
-- Copy Selection as table (⌃⌘C) and Copy Selection (with column headers) as table (⌃⇧⌘C) in the Edit
-  menu copy all selected rows as tab-separated text that pastes into a spreadsheet as
-  a rectangular range. The rows are queried from DuckDB in the current sort and filter
-  order, so the selection is not limited to the cached pages. Limited to 1,000,000 rows.
+- **Copy Selection as table** (⌃⌘C) and **Copy Selection (with column headers) as
+  table** (⌃⇧⌘C) in the Edit menu. They copy all selected rows as tab-separated text,
+  which pastes into a spreadsheet as a rectangular range. The rows are queried from
+  DuckDB in the current sort and filter order, so the copy is not limited to cached
+  pages. The status bar shows progress while a copy runs. A copy is limited to
+  1,000,000 rows or 256 MB of text; use Save As for anything larger.
+  (#15, #16, #19, thanks @lassevk)
+- **Clickable web links.** `http://` and `https://` cell values can be opened with
+  ⌘-click. A plain click still selects the cell and a double-click still edits it.
+  This is off by default; turn it on in Settings → "Make web links clickable". Links
+  that contain a username or password need a second opt-in.
+  (#8, #18, thanks @therealmarv)
+- **Setting: "Show column headers in uppercase".** Turn it off to show header names
+  exactly as they appear in the file. (#10, #17, thanks @voke)
+- **Setting: "Use monospaced font for cells".** (#7, #17, thanks @gingerbeardman)
+
+### Fixed
+- **Quick Look previews.** Gridka's Quick Look extension now shows its table preview
+  for TSV files. The extension did not expose its preview entry point to Quick Look,
+  and its content-type keys were in the wrong part of Info.plist.
+  (#11, #12, thanks @hyein-cbio, and @dzg for the push)
+- **Sorting by a column with repeated values.** Rows could be duplicated or skipped
+  while scrolling, and the same applied to the new multi-row copy. Sorts now break
+  ties by original row order, and Group By summary tabs do the same. (#19)
+- **Column sorting shortcuts.** Corrected in the README and in-app help.
+  (#14, thanks @gavinmorrison)
+- Auto-fit column widths now measure with the font that cells are actually drawn in.
+  (#17)
+
+### Distribution
+- Gridka is also available through Homebrew:
+  `brew install --cask ceesaxp/tap/gridka`.
+  The cask now also removes the app's sandbox containers on `zap`. (#9)
 
 ## [1.3.1] - 2026-08-19
 
